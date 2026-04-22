@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>زينب | الحب الأبدي - النسيج المتكامل</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+            cursor: none;
+        }
+
+        /* Canvas container for Three.js (both systems share same renderer) */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* UI Overlay - Glassmorphism Layer */
+        .ui-overlay {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            perspective: 1800px;
+        }
+
+        .cards-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            perspective: 1800px;
+        }
+
+        /* Glassmorphic premium cards */
+        .glass-card {
+            pointer-events: auto;
+            background: rgba(20, 10, 30, 0.35);
+            backdrop-filter: blur(16px) saturate(200%);
+            border-radius: 56px;
+            border: 1px solid rgba(255, 200, 230, 0.5);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(255, 120, 160, 0.2) inset, 0 0 30px rgba(255, 80, 120, 0.3);
+            padding: 2rem 2rem;
+            width: 340px;
+            transition: all 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            transform-style: preserve-3d;
+            will-change: transform;
+            text-align: center;
+            cursor: pointer;
+            animation: cardRise 0.9s cubic-bezier(0.2, 0.8, 0.4, 1) backwards;
+        }
+
+        .glass-card:nth-child(1) { animation-delay: 0.1s; }
+        .glass-card:nth-child(2) { animation-delay: 0.2s; }
+        .glass-card:nth-child(3) { animation-delay: 0.3s; }
+        .glass-card:nth-child(4) { animation-delay: 0.4s; }
+        .glass-card:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes cardRise {
+            from {
+                opacity: 0;
+                transform: translateY(100px) rotateX(-25deg) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0) scale(1);
+            }
+        }
+
+        .glass-card h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFE6F0, #FFA0C0, #FFD966);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 5px rgba(255,105,180,0.5);
+        }
+
+        .heart-icon {
+            font-size: 3rem;
+            filter: drop-shadow(0 0 12px #ff3366);
+            transition: all 0.3s ease;
+            animation: pulseHeart 1.8s infinite;
+        }
+
+        @keyframes pulseHeart {
+            0% { transform: scale(1); filter: drop-shadow(0 0 5px #ff3366); }
+            50% { transform: scale(1.15); filter: drop-shadow(0 0 20px #ff6699); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 5px #ff3366); }
+        }
+
+        .typing-area {
+            font-family: 'Courier New', 'Cairo', monospace;
+            font-size: 1.2rem;
+            font-weight: 500;
+            min-height: 80px;
+            color: #fff0e0;
+            text-shadow: 0 0 6px #ff66aa;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 60px;
+            padding: 0.8rem;
+            margin-top: 0.5rem;
+            border-right: 3px solid #ff99cc;
+            white-space: pre-wrap;
+            word-break: break-word;
+            backdrop-filter: blur(4px);
+        }
+
+        .countdown-timer {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.8rem;
+            margin: 1.2rem 0;
+        }
+
+        .time-unit {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            border-radius: 28px;
+            padding: 0.6rem 0.2rem;
+            flex: 1;
+            text-align: center;
+            border: 1px solid rgba(255, 180, 200, 0.7);
+            box-shadow: 0 0 15px rgba(255, 80, 120, 0.3);
+            transition: transform 0.2s, background 0.1s;
+        }
+
+        .time-number {
+            font-size: 2.4rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ffb347, #ff6b6b, #ff3b6f);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1;
+            text-shadow: 0 0 8px #ff3366;
+        }
+
+        .time-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #ffccdd;
+        }
+
+        .melt-heart-effect {
+            position: fixed;
+            pointer-events: none;
+            z-index: 10000;
+            font-size: 2rem;
+            animation: meltFloat 1.2s ease-out forwards;
+        }
+
+        @keyframes meltFloat {
+            0% { transform: scale(0.3) translateY(0) rotate(0deg); opacity: 1; filter: blur(0px); }
+            40% { transform: scale(1.4) translateY(-30px) rotate(15deg); opacity: 0.9; filter: blur(2px); }
+            100% { transform: scale(0.7) translateY(-140px) rotate(25deg); opacity: 0; filter: blur(12px); }
+        }
+
+        .custom-cursor {
+            position: fixed;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff99cc, #ff3366);
+            mix-blend-mode: screen;
+            pointer-events: none;
+            z-index: 99999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s, height 0.2s, background 0.2s;
+            box-shadow: 0 0 20px #ff66aa;
+        }
+
+        .music-toggle {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            z-index: 1000;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid #ff99cc;
+            border-radius: 60px;
+            padding: 10px 18px;
+            color: #ffc0d0;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.3s;
+        }
+
+        .music-toggle:hover {
+            background: #ff3366;
+            color: white;
+            box-shadow: 0 0 20px #ff3366;
+        }
+
+        .romantic-glow {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #ffb7c5;
+            pointer-events: none;
+        }
+
+        @media (max-width: 780px) {
+            .glass-card { width: 280px; padding: 1.4rem; }
+            .time-number { font-size: 1.6rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div class="ui-overlay">
+    <div class="cards-grid">
+        <!-- بطاقة ZAINAB الرئيسية المستوحاة من الكود الثاني -->
+        <div class="glass-card" data-card="0">
+            <div class="heart-icon">👑💖</div>
+            <h2>ZAINAB</h2>
+            <p style="font-size:0.9rem; letter-spacing:2px;">CORE_IDENTITY: ACTIVE</p>
+            <p style="font-size:0.8rem;">نظام محاكاة الحب الأبدي | إصدار 2032</p>
+            <div class="countdown-timer" style="margin-top:0.5rem;">
+                <div class="time-unit"><div class="time-number" id="days_main">00</div><div class="time-label">أيام</div></div>
+                <div class="time-unit"><div class="time-number" id="hours_main">00</div><div class="time-label">ساعات</div></div>
+                <div class="time-unit"><div class="time-number" id="minutes_main">00</div><div class="time-label">دقائق</div></div>
+                <div class="time-unit"><div class="time-number" id="seconds_main">00</div><div class="time-label">ثواني</div></div>
+            </div>
+            <p>🕊️ 11 يناير 2032 – لحظة لقاء الأبد 🕊️</p>
+        </div>
+
+        <div class="glass-card" data-card="1">
+            <div class="heart-icon">💖🌙</div>
+            <h2>روح زينب</h2>
+            <div class="typing-area" id="typingElement"></div>
+            <p>✨ كل نبضة في كوني تهمس باسمكِ ✨</p>
+        </div>
+        <div class="glass-card" data-card="2">
+            <div class="heart-icon">✨💫</div>
+            <h2>جاذبية أبدية</h2>
+            <p>"أنتِ مركز جاذبية قلبي، والقانون الذي لا يخضع للفيزياء."</p>
+            <p style="font-size:0.9rem;">⭐ حبنا أكبر من الزمن ⭐</p>
+        </div>
+        <div class="glass-card" data-card="3">
+            <div class="heart-icon">🌸💕</div>
+            <h2>وعد العمر</h2>
+            <p>سأنتظركِ 6 أعوام كأنها لحظات، لأنكِ أنتِ معجزة وجودي.</p>
+            <p style="font-size:0.8rem;">✧ اضغط لترى قلبي يذوب ✧</p>
+        </div>
+    </div>
+</div>
+<div class="music-toggle" id="musicBtn">🎵 تفعيل الموسيقى الرومانسية 🎵</div>
+<div class="romantic-glow">💗 زينب.. أنتِ حلمي الذي تحقق 💗</div>
+<div class="custom-cursor" id="customCursor"></div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+
+    // --------------------------------------------------------------
+    // 1. إعداد المشهد والكاميرا والـ Renderer المشترك (أداء عالي)
+    // --------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = null;
+    scene.fog = new THREE.FogExp2(0x050010, 0.0004); // خفيف جداً
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
+    camera.position.set(0, 1.8, 14);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setClearColor(0x000000, 0);
+    container.appendChild(renderer.domElement);
+
+    // --------------------------------------------------------------
+    // 2. نظام الجسيمات الأول (فيزيائي - 6200 جسيم مع جاذبية وقلب)
+    // --------------------------------------------------------------
+    const PARTICLE_COUNT1 = 6200;
+    const CENTER_GRAVITY = 0.22;
+    const MOUSE_ATTRACT = 1.9;
+    const DAMP = 0.987;
+    const MAX_VEL = 3.2;
+    
+    const geom1 = new THREE.BufferGeometry();
+    const positions1 = new Float32Array(PARTICLE_COUNT1 * 3);
+    const velocities = [];
+    // تهيئة على شكل قلب
+    for (let i = 0; i < PARTICLE_COUNT1; i++) {
+        const t = Math.random() * Math.PI * 2;
+        const heartX = 4.5 * Math.pow(Math.sin(t), 3);
+        const heartY = 4.2 * Math.cos(t) - 1.3 * Math.cos(2*t) - 0.6 * Math.cos(3*t) - 0.2 * Math.cos(4*t);
+        let x = heartX * (0.6 + Math.random() * 0.7);
+        let y = heartY * (0.6 + Math.random() * 0.7) + 0.5;
+        let z = (Math.random() - 0.5) * 5;
+        positions1[i*3] = x + (Math.random() - 0.5) * 1.8;
+        positions1[i*3+1] = y + (Math.random() - 0.5) * 1.8;
+        positions1[i*3+2] = z;
+        velocities.push({ x: (Math.random() - 0.5)*0.3, y: (Math.random() - 0.5)*0.3, z: (Math.random() - 0.5)*0.3 });
+    }
+    geom1.setAttribute('position', new THREE.BufferAttribute(positions1, 3));
+    
+    const colorAttr1 = new Float32Array(PARTICLE_COUNT1 * 3);
+    for (let i = 0; i < PARTICLE_COUNT1; i++) {
+        colorAttr1[i*3] = 0.9 + Math.random()*0.3;
+        colorAttr1[i*3+1] = 0.3 + Math.random()*0.5;
+        colorAttr1[i*3+2] = 0.6 + Math.random()*0.4;
+    }
+    geom1.setAttribute('color', new THREE.BufferAttribute(colorAttr1, 3));
+    
+    const particleMat1 = new THREE.PointsMaterial({ size: 0.16, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95 });
+    const points1 = new THREE.Points(geom1, particleMat1);
+    scene.add(points1);
+    
+    // تفاعل الماوس للمحرك الأول
+    const mouseWorld = new THREE.Vector3(0,0,0);
+    const targetMouse = new THREE.Vector3(0,0,0);
+    let mouseNormX = 0, mouseNormY = 0;
+    window.addEventListener('mousemove', (e) => {
+        mouseNormX = (e.clientX / window.innerWidth) * 12 - 6;
+        mouseNormY = -(e.clientY / window.innerHeight) * 7 + 3.5;
+        targetMouse.set(mouseNormX, mouseNormY, 0);
+    });
+    
+    // تحديث فيزياء الجسيمات الأول
+    function updateParticlesPhysics() {
+        const posAttr = geom1.attributes.position.array;
+        mouseWorld.lerp(targetMouse, 0.1);
+        for (let i = 0; i < PARTICLE_COUNT1; i++) {
+            const ix = i*3, iy = i*3+1, iz = i*3+2;
+            let px = posAttr[ix], py = posAttr[iy], pz = posAttr[iz];
+            let fx = -px * CENTER_GRAVITY;
+            let fy = -py * CENTER_GRAVITY * 0.9;
+            let fz = -pz * CENTER_GRAVITY;
+            const dx = mouseWorld.x - px, dy = mouseWorld.y - py, dz = mouseWorld.z - pz;
+            const distSq = dx*dx + dy*dy + dz*dz + 0.6;
+            const att = MOUSE_ATTRACT / (distSq * 0.8 + 0.4);
+            fx += dx * att;
+            fy += dy * att;
+            fz += dz * att;
+            const timeWave = performance.now() * 0.0015;
+            fx += Math.sin(py * 1.8 + timeWave) * 0.055;
+            fy += Math.cos(px * 1.6 + timeWave * 1.2) * 0.055;
+            fz += Math.sin(pz * 1.4 + timeWave * 0.9) * 0.055;
+            
+            velocities[i].x += fx * 0.018;
+            velocities[i].y += fy * 0.018;
+            velocities[i].z += fz * 0.018;
+            let speed = Math.hypot(velocities[i].x, velocities[i].y, velocities[i].z);
+            if (speed > MAX_VEL) {
+                velocities[i].x *= MAX_VEL / speed;
+                velocities[i].y *= MAX_VEL / speed;
+                velocities[i].z *= MAX_VEL / speed;
+            }
+            velocities[i].x *= DAMP;
+            velocities[i].y *= DAMP;
+            velocities[i].z *= DAMP;
+            
+            px += velocities[i].x;
+            py += velocities[i].y;
+            pz += velocities[i].z;
+            const bound = 9.5;
+            if (Math.abs(px) > bound) { px *= -0.94; velocities[i].x *= -0.5; }
+            if (Math.abs(py) > bound) { py *= -0.94; velocities[i].y *= -0.5; }
+            if (Math.abs(pz) > bound) { pz *= -0.94; velocities[i].z *= -0.5; }
+            posAttr[ix] = px; posAttr[iy] = py; posAttr[iz] = pz;
+        }
+        geom1.attributes.position.needsUpdate = true;
+        for (let i=0; i<PARTICLE_COUNT1; i++) {
+            const spd = Math.hypot(velocities[i].x, velocities[i].y, velocities[i].z);
+            const intensity = Math.min(1.2, spd * 0.9);
+            colorAttr1[i*3] = 0.95 + intensity * 0.3;
+            colorAttr1[i*3+1] = 0.4 + intensity * 0.7;
+            colorAttr1[i*3+2] = 0.7 + intensity * 0.4;
+        }
+        geom1.attributes.color.needsUpdate = true;
+    }
+    
+    // --------------------------------------------------------------
+    // 3. نظام الجسيمات الثاني (شادر حلزوني - 20,000 جسيم فائق)
+    // --------------------------------------------------------------
+    const PARTICLE_COUNT2 = 20000;
+    const geom2 = new THREE.BufferGeometry();
+    const offsets2 = new Float32Array(PARTICLE_COUNT2 * 3);
+    const speeds2 = new Float32Array(PARTICLE_COUNT2);
+    for (let i = 0; i < PARTICLE_COUNT2; i++) {
+        offsets2[i*3] = (Math.random() - 0.5) * 40;
+        offsets2[i*3+1] = (Math.random() - 0.5) * 40;
+        offsets2[i*3+2] = (Math.random() - 0.5) * 40;
+        speeds2[i] = Math.random() * 0.5 + 0.1;
+    }
+    // المواضع الأولية (سيتم تحديثها عبر الشادر)
+    const dummyPos = new Float32Array(PARTICLE_COUNT2 * 3);
+    for (let i = 0; i < PARTICLE_COUNT2; i++) {
+        dummyPos[i*3] = 0;
+        dummyPos[i*3+1] = 0;
+        dummyPos[i*3+2] = 0;
+    }
+    geom2.setAttribute('position', new THREE.BufferAttribute(dummyPos, 3));
+    geom2.setAttribute('aOffset', new THREE.BufferAttribute(offsets2, 3));
+    geom2.setAttribute('aSpeed', new THREE.BufferAttribute(speeds2, 1));
+    
+    const vertexShader = `
+        uniform float uTime;
+        uniform float uBoost;
+        attribute float aSpeed;
+        attribute vec3 aOffset;
+        varying vec3 vColor;
+        
+        void main() {
+            vec3 pos = vec3(0.0);
+            float angle = uTime * aSpeed * (1.0 + uBoost);
+            float x = cos(angle) * aOffset.x - sin(angle) * aOffset.z;
+            float z = sin(angle) * aOffset.x + cos(angle) * aOffset.z;
+            pos.x = x;
+            pos.z = z;
+            pos.y = aOffset.y + sin(uTime * aSpeed + aOffset.y) * 2.0;
+            
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            gl_PointSize = (18.0 / -mvPosition.z) * (1.0 + uBoost * 1.5);
+            gl_Position = projectionMatrix * mvPosition;
+            
+            vColor = mix(vec3(1.0, 0.2, 0.4), vec3(0.4, 0.0, 1.0), aSpeed);
+        }
+    `;
+    const fragmentShader = `
+        varying vec3 vColor;
+        void main() {
+            float d = distance(gl_PointCoord, vec2(0.5));
+            if(d > 0.5) discard;
+            float strength = 1.0 - (d * 2.0);
+            gl_FragColor = vec4(vColor, strength * 0.8);
+        }
+    `;
+    const shaderMat = new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uBoost: { value: 0 } },
+        vertexShader,
+        fragmentShader,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const points2 = new THREE.Points(geom2, shaderMat);
+    scene.add(points2);
+    
+    // متغير Boost للنظام الثاني (يتم تفعيله عبر الزر)
+    let boostValue = 0;
+    window.boostEffect = () => { boostValue = 2.0; };
+    
+    // --------------------------------------------------------------
+    // 4. عناصر زخرفية إضافية (حلقات، نجوم)
+    // --------------------------------------------------------------
+    const starGeo = new THREE.BufferGeometry();
+    const starPositions = [];
+    for (let i=0; i<1500; i++) {
+        starPositions.push((Math.random() - 0.5) * 300);
+        starPositions.push((Math.random() - 0.5) * 180);
+        starPositions.push((Math.random() - 0.5) * 100 - 50);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(starPositions), 3));
+    const starMatGlow = new THREE.PointsMaterial({ color: 0xffaacc, size: 0.1, transparent: true, blending: THREE.AdditiveBlending });
+    const starsField = new THREE.Points(starGeo, starMatGlow);
+    scene.add(starsField);
+    
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff6699, transparent: true, opacity: 0.2, side: THREE.DoubleSide });
+    const ringBig = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.06, 128, 400), ringMat);
+    const ringSmall = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.04, 128, 400), ringMat);
+    scene.add(ringBig);
+    scene.add(ringSmall);
+    
+    // --------------------------------------------------------------
+    // 5. حلقة الأنيميشن الرئيسية (موحدة لأقصى أداء)
+    // --------------------------------------------------------------
+    let angleAnim = 0;
+    function animate() {
+        requestAnimationFrame(animate);
+        
+        // تحديث الفيزياء للمحرك الأول
+        updateParticlesPhysics();
+        
+        // تحديث الشادر للمحرك الثاني
+        const time = performance.now() * 0.001;
+        shaderMat.uniforms.uTime.value = time;
+        boostValue *= 0.95;
+        shaderMat.uniforms.uBoost.value = boostValue;
+        
+        // تحريك الحلقات والنجوم
+        angleAnim += 0.005;
+        ringBig.rotation.x = Math.sin(angleAnim * 0.7) * 0.4;
+        ringBig.rotation.z = angleAnim * 0.3;
+        ringSmall.rotation.y = angleAnim * 0.5;
+        ringSmall.rotation.x = Math.cos(angleAnim * 0.6) * 0.3;
+        starsField.rotation.y += 0.0004;
+        starsField.rotation.x += 0.0002;
+        
+        // كاميرا تتبع الماوس برفق
+        camera.position.x += (mouseNormX * 0.05 - camera.position.x) * 0.045;
+        camera.position.y += (mouseNormY * 0.03 - camera.position.y) * 0.045;
+        camera.lookAt(0, 0.2, 0);
+        
+        renderer.render(scene, camera);
+    }
+    animate();
+    
+    // --------------------------------------------------------------
+    // 6. تفاعلات الواجهة: البطاقات الزجاجية ثلاثية الأبعاد
+    // --------------------------------------------------------------
+    const cards = document.querySelectorAll('.glass-card');
+    cards.forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            const rotY = x * 24;
+            const rotX = y * -20;
+            card.style.transform = `perspective(1500px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateZ(12px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = `perspective(1500px) rotateX(0deg) rotateY(0deg) translateZ(0px)`;
+        });
+    });
+    
+    // --------------------------------------------------------------
+    // 7. الكتابة الذكية (Typing Animation)
+    // --------------------------------------------------------------
+    const typingDiv = document.getElementById('typingElement');
+    const loveTexts = [
+        "💘 زينب.. أنتِ نبض الكون كله 💘",
+        "🌹 كل ثانية تمر تقربني من حلم اسمه أنتِ 🌹",
+        "💍 2032.. عام اكتمال قمر عمري 💍",
+        "✨ أنتِ السحر الذي لا تفسره الفيزياء ✨",
+        "💗 أحبكِ حدّ تجاوز حدود الزمن 💗"
+    ];
+    let txtIdx = 0, chIdx = 0, deleting = false;
+    let currentLine = "";
+    function typeWriter() {
+        const full = loveTexts[txtIdx];
+        if (!deleting) {
+            currentLine = full.substring(0, chIdx+1);
+            chIdx++;
+            if (chIdx === full.length) {
+                deleting = true;
+                setTimeout(() => {}, 2000);
+            }
+        } else {
+            currentLine = full.substring(0, chIdx-1);
+            chIdx--;
+            if (chIdx === 0) {
+                deleting = false;
+                txtIdx = (txtIdx+1) % loveTexts.length;
+            }
+        }
+        typingDiv.innerHTML = currentLine + '<span style="animation:blink 1s infinite;"> ❤️</span>';
+        setTimeout(typeWriter, deleting ? 65 : 100);
+    }
+    typeWriter();
+    const styleBlink = document.createElement('style');
+    styleBlink.innerHTML = `@keyframes blink { 0%{opacity:1;} 50%{opacity:0;} 100%{opacity:1;} }`;
+    document.head.appendChild(styleBlink);
+    
+    // --------------------------------------------------------------
+    // 8. العد التنازلي الثابت 11 يناير 2032 (مدمج في بطاقتين)
+    // --------------------------------------------------------------
+    const WEDDING_DATE = new Date(2032, 0, 11, 0, 0, 0);
+    function updateCountdown() {
+        const now = new Date();
+        const diff = WEDDING_DATE - now;
+        if (diff <= 0) {
+            document.getElementById('days_main').innerText = "00";
+            document.getElementById('hours_main').innerText = "00";
+            document.getElementById('minutes_main').innerText = "00";
+            document.getElementById('seconds_main').innerText = "00";
+            return;
+        }
+        const days = Math.floor(diff / 86400000);
+        const hours = Math.floor((diff % 86400000) / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        document.getElementById('days_main').innerText = days.toString().padStart(2,'0');
+        document.getElementById('hours_main').innerText = hours.toString().padStart(2,'0');
+        document.getElementById('minutes_main').innerText = mins.toString().padStart(2,'0');
+        document.getElementById('seconds_main').innerText = secs.toString().padStart(2,'0');
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+    
+    // --------------------------------------------------------------
+    // 9. تأثير ذوبان القلب + الموسيقى الرومانسية
+    // --------------------------------------------------------------
+    let audioCtx = null;
+    function playRomanticNote() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = 523.25 + Math.random() * 200;
+        gain.gain.value = 0.2;
+        osc.type = "sine";
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 1);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.8);
+    }
+    
+    function createMeltingHeart(x, y) {
+        const heartDiv = document.createElement('div');
+        heartDiv.className = 'melt-heart-effect';
+        const emojis = ['❤️‍🔥', '💖', '💗', '💘', '💝', '🫀💕', '💞', '❣️', '🌸❤️', '✨💖'];
+        heartDiv.innerHTML = emojis[Math.floor(Math.random() * emojis.length)];
+        heartDiv.style.left = x + 'px';
+        heartDiv.style.top = y + 'px';
+        heartDiv.style.fontSize = (26 + Math.random() * 34) + 'px';
+        document.body.appendChild(heartDiv);
+        setTimeout(() => heartDiv.remove(), 1200);
+        playRomanticNote();
+    }
+    
+    function burstMeltingHearts(cardRect) {
+        const cx = cardRect.left + cardRect.width/2;
+        const cy = cardRect.top + cardRect.height/2;
+        for (let i=0;i<32;i++) {
+            const offX = (Math.random() - 0.5) * (cardRect.width || 200);
+            const offY = (Math.random() - 0.5) * (cardRect.height || 200);
+            setTimeout(() => createMeltingHeart(cx+offX, cy+offY), i * 20);
+        }
+        // تأثير بصري على الحلقات
+        ringBig.material.color.setHex(0xff88aa);
+        ringSmall.material.color.setHex(0xff88aa);
+        setTimeout(() => { ringBig.material.color.setHex(0xff6699); ringSmall.material.color.setHex(0xff6699); }, 400);
+        // تفعيل Boost في النظام الثاني
+        boostValue = 1.8;
+    }
+    
+    cards.forEach(card => {
+        card.addEventListener('click', (e) => {
+            const rect = card.getBoundingClientRect();
+            burstMeltingHearts(rect);
+        });
+    });
+    document.body.addEventListener('dblclick', (e) => {
+        for (let i=0;i<18;i++) createMeltingHeart(e.clientX + (Math.random()-0.5)*70, e.clientY + (Math.random()-0.5)*70);
+        boostValue = 1.5;
+    });
+    
+    // زر الموسيقى
+    let musicPlaying = false;
+    let musicOsc = null, musicGain = null;
+    function startAmbientMusic() {
+        if (musicPlaying) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = 0.12;
+        musicGain.connect(audioCtx.destination);
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = "sine";
+        osc1.frequency.value = 261.63;
+        osc1.connect(musicGain);
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = "sine";
+        osc2.frequency.value = 329.63;
+        osc2.connect(musicGain);
+        osc1.start();
+        osc2.start();
+        musicOsc = [osc1, osc2];
+        musicPlaying = true;
+        const interval = setInterval(() => {
+            if (!musicPlaying) { clearInterval(interval); return; }
+            if (osc1.frequency) osc1.frequency.value = 261.63 + Math.sin(Date.now() * 0.001) * 1.5;
+            if (osc2.frequency) osc2.frequency.value = 329.63 + Math.cos(Date.now() * 0.0012) * 1.2;
+        }, 300);
+        window._musicInterval = interval;
+    }
+    function stopAmbientMusic() {
+        if (musicOsc) { musicOsc.forEach(osc => { try { osc.stop(); } catch(e){} }); musicOsc = null; }
+        if (window._musicInterval) clearInterval(window._musicInterval);
+        if (musicGain) musicGain.disconnect();
+        musicPlaying = false;
+    }
+    const musicBtn = document.getElementById('musicBtn');
+    musicBtn.addEventListener('click', () => {
+        if (!musicPlaying) { startAmbientMusic(); musicBtn.innerHTML = "🎵 إيقاف الموسيقى الرومانسية 🎵"; }
+        else { stopAmbientMusic(); musicBtn.innerHTML = "🎵 تفعيل الموسيقى الرومانسية 🎵"; }
+    });
+    
+    // --------------------------------------------------------------
+    // 10. مؤشر مخصص
+    // --------------------------------------------------------------
+    const cursorDiv = document.getElementById('customCursor');
+    document.addEventListener('mousemove', (e) => {
+        cursorDiv.style.left = e.clientX + 'px';
+        cursorDiv.style.top = e.clientY + 'px';
+    });
+    cards.forEach(c => {
+        c.addEventListener('mouseenter', () => { cursorDiv.style.width = '48px'; cursorDiv.style.height = '48px'; cursorDiv.style.background = 'radial-gradient(circle, #ff99cc, #ff3366)'; });
+        c.addEventListener('mouseleave', () => { cursorDiv.style.width = '32px'; cursorDiv.style.height = '32px'; cursorDiv.style.background = 'radial-gradient(circle, #ff99cc, #ff3366)'; });
+    });
+    
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    console.log("💖 الدمج الكامل: محرك فيزيائي + محرك شادر حلزوني + بطاقات زجاجية + عد تنازلي 2032 + تأثيرات ذوبان 💖");
+</script>
+</body>
+</html>
